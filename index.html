@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Milk Tracker - Daily Purchase & Monthly Bill</title>
+
+    <!-- iOS Web App Capable Metas -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Milk Tracker">
+
+    <!-- Tailwind CSS & Icons -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide-static@0.321.0/lib/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Font: SF Pro Text alternative -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        ios: {
+                            blue: '#007AFF',
+                            green: '#34C759',
+                            orange: '#FF9500',
+                            red: '#FF3B30',
+                            purple: '#AF52DE',
+                            gray: '#8E8E93',
+                            bg: '#F2F2F7',
+                            card: '#FFFFFF',
+                            darkBg: '#000000',
+                            darkCard: '#1C1C1E',
+                            darkInput: '#2C2C2E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth iOS scrolling and touch behavior */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Custom scrollbar hiding */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .glass-header {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="bg-ios-bg dark:bg-ios-darkBg text-slate-900 dark:text-slate-100 font-sans min-h-full flex flex-col justify-between pb-20 pt-safe">
+
+    <!-- Top iOS App Header -->
+    <header class="sticky top-0 z-30 glass-header bg-white/80 dark:bg-ios-darkCard/80 border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-2xl bg-blue-500/10 dark:bg-blue-500/20 text-ios-blue flex items-center justify-center font-bold text-xl">
+                    🥛
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none">Milk Tracker</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="headerSubtitle">Daily Milk & Bill Tracker</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Quick Settings Button -->
+                <button onclick="toggleModal('settingsModal')" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform" aria-label="Settings">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-md mx-auto w-full px-4 pt-4 flex-1 space-y-4">
+
+        <!-- Month Navigation Bar -->
+        <section class="bg-white dark:bg-ios-darkCard rounded-2xl p-2 shadow-sm border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar py-1" id="monthTabs">
+                <!-- Dynamic Month Tabs Inserted via JS -->
+            </div>
+        </section>
+
+        <!-- Quick Price Bar -->
+        <section class="bg-white dark:bg-ios-darkCard p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span>⚡ Rate/Liter:</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span id="quickCurrencySymbol" class="font-bold text-slate-700 dark:text-slate-200">₹</span>
+                <input type="number" id="quickPriceInput" onchange="updatePriceFromQuickBar(this.value)" class="w-20 bg-slate-100 dark:bg-ios-darkInput font-bold text-center text-sm py-1 px-2 rounded-xl border-0 focus:ring-2 focus:ring-ios-blue outline-none text-slate-900 dark:text-white" placeholder="60">
+                <span class="text-xs text-slate-400 font-medium">/ Ltr</span>
+            </div>
+        </section>
+
+        <!-- Summary Cards (Litres & Total Amount) -->
+        <section class="grid grid-cols-2 gap-3">
+            <!-- Total Liters Card -->
+            <div class="bg-white dark:bg-ios-darkCard p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">
+                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                    Total Volume
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span id="totalLiters" class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0</span>
+                    <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Ltr</span>
+                </div>
+                <p id="avgDailyLitres" class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Avg: 0 L/day</p>
+            </div>
+
+            <!-- Total Cost Card -->
+            <div class="bg-gradient-to-br from-blue-600 to-indigo-600 text-white p-4 rounded-2xl shadow-sm">
+                <div class="flex items-center justify-between text-blue-100 text-xs font-semibold uppercase tracking-wider mb-1">
+                    <span>Monthly Bill</span>
+                    <span id="priceRateBadge" class="bg-white/20 px-1.5 py-0.5 rounded text-[10px]">₹60/L</span>
+                </div>
+                <div class="flex items-baseline gap-0.5">
+                    <span id="currencySymbol" class="text-xl font-bold">₹</span>
+                    <span id="totalCost" class="text-3xl font-extrabold tracking-tight">0</span>
+                </div>
+                <p id="daysLoggedCount" class="text-[11px] text-blue-100/80 mt-1">0 days tracked</p>
+            </div>
+        </section>
+
+        <!-- View Switcher & Actions -->
+        <div class="flex items-center justify-between px-1">
+            <!-- Segmented Control Switcher -->
+            <div class="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl flex gap-1 text-xs font-semibold">
+                <button id="viewListBtn" onclick="switchViewMode('list')" class="px-3 py-1.5 rounded-lg transition-all shadow-xs bg-white dark:bg-ios-darkCard text-ios-blue">List View</button>
+                <button id="viewCalBtn" onclick="switchViewMode('calendar')" class="px-3 py-1.5 rounded-lg transition-all text-slate-500 dark:text-slate-400">Calendar View</button>
+            </div>
+            <button class="text-xs font-medium text-ios-blue hover:underline" onclick="resetCurrentMonthToDefault()">Reset Month</button>
+        </div>
+
+        <!-- Daily Logs Display Section -->
+        <section class="bg-white dark:bg-ios-darkCard rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+                <h2 id="calendarTitle" class="font-bold text-base text-slate-800 dark:text-slate-200">Daily Deliveries</h2>
+                <span class="text-xs text-slate-400">Default: 1.0 L</span>
+            </div>
+
+            <!-- List View Container -->
+            <div id="daysGrid" class="grid grid-cols-1 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+                <!-- Dynamically populated daily entry cards -->
+            </div>
+
+            <!-- Calendar View Container -->
+            <div id="calendarViewContainer" class="hidden space-y-2">
+                <!-- Sun-Sat Header -->
+                <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 dark:text-slate-500 pb-1">
+                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                </div>
+                <!-- Month Grid -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1.5">
+                    <!-- Dynamic Calendar Cells -->
+                </div>
+                <!-- Legend -->
+                <div class="flex items-center justify-center gap-3 pt-3 text-[10px] text-slate-500 border-t border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> 1.0L (Standard)</div>
+                    <div class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> Extra (>1L)</div>
+                    <div class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span> 0L</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6-Month Trend Overview Chart -->
+        <section class="bg-white dark:bg-ios-darkCard rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-slate-200">6-Month Spending Trend</h3>
+                    <p class="text-xs text-slate-400">Monthly breakdown & comparison</p>
+                </div>
+            </div>
+            <div class="h-44 w-full">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Install to Home Screen Prompt (iOS Helper) -->
+        <section class="bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 rounded-2xl p-3.5 flex items-start gap-3">
+            <div class="text-2xl">📱</div>
+            <div class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong class="text-slate-900 dark:text-white font-semibold">Use like an iPhone App:</strong>
+                Tap the <span class="font-bold text-ios-blue">Share</span> icon in Safari and select <span class="font-bold text-ios-blue">'Add to Home Screen'</span> for full-screen offline access.
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Daily Input Modal -->
+    <div id="customEntryModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity">
+        <div class="bg-white dark:bg-ios-darkCard w-full max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-xl space-y-4 animate-in slide-in-from-bottom duration-200">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-bold text-lg" id="customModalDate">Set Quantity</h3>
+                <button onclick="toggleModal('customEntryModal')" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+            </div>
+            
+            <p class="text-xs text-slate-500">Choose quick presets or enter a custom amount of milk for this day.</p>
+            
+            <!-- Quick Preset Buttons -->
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectPresetModal(1.0)" class="py-3 bg-slate-100 dark:bg-ios-darkInput rounded-xl text-center font-bold text-slate-800 dark:text-white active:bg-blue-500 active:text-white">1.0 L</button>
+                <button onclick="selectPresetModal(1.5)" class="py-3 bg-slate-100 dark:bg-ios-darkInput rounded-xl text-center font-bold text-slate-800 dark:text-white active:bg-blue-500 active:text-white">1.5 L</button>
+                <button onclick="selectPresetModal(2.0)" class="py-3 bg-slate-100 dark:bg-ios-darkInput rounded-xl text-center font-bold text-slate-800 dark:text-white active:bg-blue-500 active:text-white">2.0 L</button>
+            </div>
+
+            <div class="space-y-1 pt-2">
+                <label class="text-xs font-semibold text-slate-500">Or Custom Quantity (Liters):</label>
+                <input type="number" step="0.1" min="0" max="10" id="customQuantityInput" class="w-full bg-slate-100 dark:bg-ios-darkInput border-0 rounded-xl px-4 py-3 font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-ios-blue outline-none" placeholder="e.g. 2.5">
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="saveCustomEntry(0)" class="w-1/3 py-3 bg-red-50 dark:bg-red-950/30 text-ios-red font-semibold rounded-xl text-sm">No Milk (0L)</button>
+                <button onclick="saveCustomEntry()" class="w-2/3 py-3 bg-ios-blue text-white font-semibold rounded-xl text-sm shadow-md active:opacity-90">Save Entry</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-ios-darkCard w-full max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-bold text-lg">App Settings</h3>
+                <button onclick="toggleModal('settingsModal')" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Currency Symbol</label>
+                    <input type="text" id="settingCurrency" class="w-full mt-1 bg-slate-100 dark:bg-ios-darkInput border-0 rounded-xl px-4 py-2.5 font-bold text-slate-900 dark:text-white outline-none" value="₹">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Price Per Liter</label>
+                    <input type="number" id="settingPrice" class="w-full mt-1 bg-slate-100 dark:bg-ios-darkInput border-0 rounded-xl px-4 py-2.5 font-bold text-slate-900 dark:text-white outline-none" value="60">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Default Daily Quota (Liters)</label>
+                    <input type="number" step="0.5" id="settingDefaultQuota" class="w-full mt-1 bg-slate-100 dark:bg-ios-darkInput border-0 rounded-xl px-4 py-2.5 font-bold text-slate-900 dark:text-white outline-none" value="1.0">
+                </div>
+            </div>
+
+            <div class="pt-2 space-y-2">
+                <button onclick="saveSettings()" class="w-full py-3 bg-ios-blue text-white font-semibold rounded-xl text-sm shadow-md">Save Settings</button>
+                <button onclick="confirmResetAllData()" class="w-full py-2.5 bg-red-100 dark:bg-red-950/40 text-ios-red font-semibold rounded-xl text-xs">Clear All 6 Months Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * State Management & Initialization
+         */
+        const STORAGE_KEY = 'milk_tracker_app_data_v1';
+        const SETTINGS_KEY = 'milk_tracker_app_settings_v1';
+
+        let appSettings = {
+            currency: '₹',
+            pricePerLiter: 60,
+            defaultDailyQuota: 1.0
+        };
+
+        // Structure: { 'YYYY-MM': { 'YYYY-MM-DD': liters } }
+        let storeData = {};
+        let activeMonthKey = ''; // e.g., '2026-11'
+        let currentViewMode = 'list'; // 'list' or 'calendar'
+        let selectedDayForCustom = null;
+        let chartInstance = null;
+
+        // Initialize App on DOM Ready
+        window.onload = function() {
+            loadSettings();
+            loadStoreData();
+            initMonthTabs();
+            renderView();
+        };
+
+        /**
+         * Load / Save Settings & Quick Price Bar
+         */
+        function loadSettings() {
+            const saved = localStorage.getItem(SETTINGS_KEY);
+            if (saved) {
+                try {
+                    appSettings = { ...appSettings, ...JSON.parse(saved) };
+                } catch(e) { console.error('Error loading settings', e); }
+            }
+            document.getElementById('settingCurrency').value = appSettings.currency;
+            document.getElementById('settingPrice').value = appSettings.pricePerLiter;
+            document.getElementById('settingDefaultQuota').value = appSettings.defaultDailyQuota;
+            
+            // Quick price bar
+            document.getElementById('quickPriceInput').value = appSettings.pricePerLiter;
+            document.getElementById('quickCurrencySymbol').innerText = appSettings.currency;
+        }
+
+        function saveSettings() {
+            appSettings.currency = document.getElementById('settingCurrency').value || '₹';
+            appSettings.pricePerLiter = parseFloat(document.getElementById('settingPrice').value) || 60;
+            appSettings.defaultDailyQuota = parseFloat(document.getElementById('settingDefaultQuota').value) || 1.0;
+
+            document.getElementById('quickPriceInput').value = appSettings.pricePerLiter;
+            document.getElementById('quickCurrencySymbol').innerText = appSettings.currency;
+
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+            toggleModal('settingsModal');
+            renderView();
+        }
+
+        function updatePriceFromQuickBar(val) {
+            const parsed = parseFloat(val);
+            if (!isNaN(parsed) && parsed >= 0) {
+                appSettings.pricePerLiter = parsed;
+                document.getElementById('settingPrice').value = parsed;
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+                renderView();
+            }
+        }
+
+        /**
+         * View Mode Switcher
+         */
+        function switchViewMode(mode) {
+            currentViewMode = mode;
+            const listBtn = document.getElementById('viewListBtn');
+            const calBtn = document.getElementById('viewCalBtn');
+            const listContainer = document.getElementById('daysGrid');
+            const calContainer = document.getElementById('calendarViewContainer');
+
+            if (mode === 'calendar') {
+                calBtn.className = 'px-3 py-1.5 rounded-lg transition-all shadow-xs bg-white dark:bg-ios-darkCard text-ios-blue';
+                listBtn.className = 'px-3 py-1.5 rounded-lg transition-all text-slate-500 dark:text-slate-400';
+                listContainer.classList.add('hidden');
+                calContainer.classList.remove('hidden');
+            } else {
+                listBtn.className = 'px-3 py-1.5 rounded-lg transition-all shadow-xs bg-white dark:bg-ios-darkCard text-ios-blue';
+                calBtn.className = 'px-3 py-1.5 rounded-lg transition-all text-slate-500 dark:text-slate-400';
+                calContainer.classList.add('hidden');
+                listContainer.classList.remove('hidden');
+            }
+            renderView();
+        }
+
+        /**
+         * Data Storage Helper (Handles 6 Months)
+         */
+        function loadStoreData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    storeData = JSON.parse(saved);
+                } catch(e) { storeData = {}; }
+            }
+            cleanUpOldMonths();
+        }
+
+        function saveStoreData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(storeData));
+        }
+
+        function cleanUpOldMonths() {
+            const validMonths = getPast6MonthKeys();
+            const keys = Object.keys(storeData);
+            keys.forEach(k => {
+                if (!validMonths.includes(k)) {
+                    delete storeData[k];
+                }
+            });
+            saveStoreData();
+        }
+
+        function getPast6MonthKeys() {
+            const months = [];
+            const now = new Date();
+            for (let i = 0; i < 6; i++) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                months.push(`${year}-${month}`);
+            }
+            return months;
+        }
+
+        /**
+         * Navigation & Tabs
+         */
+        function initMonthTabs() {
+            const monthKeys = getPast6MonthKeys();
+            activeMonthKey = monthKeys[0];
+
+            const container = document.getElementById('monthTabs');
+            container.innerHTML = '';
+
+            monthKeys.forEach((mKey, idx) => {
+                const [year, month] = mKey.split('-');
+                const dateObj = new Date(parseInt(year), parseInt(month) - 1, 1);
+                const monthName = dateObj.toLocaleString('default', { month: 'short' });
+                const label = idx === 0 ? 'Current' : `${monthName} '${year.slice(2)}`;
+
+                const btn = document.createElement('button');
+                btn.id = `tab-${mKey}`;
+                btn.onclick = () => switchMonth(mKey);
+                btn.className = `px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition-all ${
+                    mKey === activeMonthKey 
+                    ? 'bg-ios-blue text-white shadow-sm' 
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`;
+                btn.innerText = label;
+                container.appendChild(btn);
+            });
+        }
+
+        function switchMonth(mKey) {
+            activeMonthKey = mKey;
+            
+            getPast6MonthKeys().forEach(k => {
+                const btn = document.getElementById(`tab-${k}`);
+                if (btn) {
+                    if (k === activeMonthKey) {
+                        btn.className = 'px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap bg-ios-blue text-white shadow-sm';
+                    } else {
+                        btn.className = 'px-3.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800';
+                    }
+                }
+            });
+
+            renderView();
+        }
+
+        /**
+         * Render Main Dashboard, List & Calendar Views
+         */
+        function renderView() {
+            ensureMonthDataInitialized(activeMonthKey);
+
+            const [year, month] = activeMonthKey.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const monthData = storeData[activeMonthKey] || {};
+
+            let monthTotalLiters = 0;
+            let daysLogged = 0;
+
+            const daysGrid = document.getElementById('daysGrid');
+            const calendarGrid = document.getElementById('calendarGrid');
+            daysGrid.innerHTML = '';
+            calendarGrid.innerHTML = '';
+
+            // Header Labels & Badges
+            const monthDate = new Date(year, month - 1, 1);
+            const monthFullStr = monthDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+            document.getElementById('calendarTitle').innerText = `${monthFullStr}`;
+            document.getElementById('currencySymbol').innerText = appSettings.currency;
+            document.getElementById('priceRateBadge').innerText = `${appSettings.currency}${appSettings.pricePerLiter}/L`;
+
+            // Setup Calendar Blank Padding Cells (for Sun-Sat alignment)
+            const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0 = Sun
+            for (let pad = 0; pad < firstDayOfWeek; pad++) {
+                const blank = document.createElement('div');
+                blank.className = 'h-12 rounded-xl bg-slate-50/40 dark:bg-slate-900/20 border border-transparent';
+                calendarGrid.appendChild(blank);
+            }
+
+            // Iterate Month Days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayStr = String(day).padStart(2, '0');
+                const dateKey = `${activeMonthKey}-${dayStr}`;
+                const val = monthData[dateKey] !== undefined ? monthData[dateKey] : appSettings.defaultDailyQuota;
+
+                monthTotalLiters += val;
+                if (val > 0) daysLogged++;
+
+                const dateObj = new Date(year, month - 1, day);
+                const dayName = dateObj.toLocaleString('default', { weekday: 'short' });
+                const isToday = isDateToday(year, month, day);
+
+                // --- 1. LIST VIEW CARD ---
+                const card = document.createElement('div');
+                card.className = `flex items-center justify-between p-2.5 rounded-xl border transition-all ${
+                    isToday 
+                    ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-950/20' 
+                    : 'border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl ${isToday ? 'bg-ios-blue text-white' : 'bg-white dark:bg-ios-darkCard text-slate-700 dark:text-slate-300'} flex flex-col items-center justify-center font-bold shadow-xs">
+                            <span class="text-[9px] uppercase tracking-wider opacity-80">${dayName}</span>
+                            <span class="text-sm leading-none">${day}</span>
+                        </div>
+                        <div>
+                            <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                ${dayName}, ${monthDate.toLocaleString('default', { month: 'short' })} ${day}
+                                ${isToday ? '<span class="ml-1 text-[10px] bg-blue-500 text-white px-1.5 py-0.2 rounded-full font-bold">TODAY</span>' : ''}
+                            </div>
+                            <div class="text-[11px] text-slate-400">
+                                ${val > 0 ? `${appSettings.currency}${(val * appSettings.pricePerLiter).toFixed(1)}` : 'No purchase'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="setDailyQuantity('${dateKey}', 1.0)" class="w-9 h-8 rounded-lg font-bold text-xs transition-all ${
+                            val === 1.0 
+                            ? 'bg-ios-blue text-white shadow-sm scale-105' 
+                            : 'bg-white dark:bg-ios-darkCard text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+                        }">1L</button>
+                        
+                        <button onclick="setDailyQuantity('${dateKey}', 1.5)" class="w-9 h-8 rounded-lg font-bold text-xs transition-all ${
+                            val === 1.5 
+                            ? 'bg-ios-blue text-white shadow-sm scale-105' 
+                            : 'bg-white dark:bg-ios-darkCard text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+                        }">1.5L</button>
+                        
+                        <button onclick="setDailyQuantity('${dateKey}', 2.0)" class="w-9 h-8 rounded-lg font-bold text-xs transition-all ${
+                            val === 2.0 
+                            ? 'bg-ios-blue text-white shadow-sm scale-105' 
+                            : 'bg-white dark:bg-ios-darkCard text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+                        }">2L</button>
+
+                        <button onclick="openCustomModal('${dateKey}', ${val})" class="w-8 h-8 rounded-lg font-bold text-xs transition-all ${
+                            ![1.0, 1.5, 2.0].includes(val) 
+                            ? 'bg-purple-600 text-white shadow-sm' 
+                            : 'bg-slate-200/60 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                        }" title="Custom Liters">${![1.0, 1.5, 2.0].includes(val) ? val + 'L' : '•••'}</button>
+                    </div>
+                `;
+                daysGrid.appendChild(card);
+
+                // --- 2. CALENDAR VIEW CELL ---
+                const calCell = document.createElement('div');
+                
+                // Styling based on milk quantity
+                let badgeStyle = 'bg-blue-500/10 text-ios-blue border-blue-200 dark:border-blue-900';
+                if (val > 1.0) {
+                    badgeStyle = 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-300 dark:border-purple-800 font-extrabold';
+                } else if (val === 0) {
+                    badgeStyle = 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700';
+                }
+
+                calCell.onclick = () => openCustomModal(dateKey, val);
+                calCell.className = `h-13 rounded-xl border p-1 flex flex-col justify-between items-center cursor-pointer active:scale-95 transition-all ${
+                    isToday ? 'ring-2 ring-ios-blue bg-blue-50/30 dark:bg-blue-950/20' : 'bg-slate-50/60 dark:bg-slate-900/30'
+                } border-slate-100 dark:border-slate-800`;
+
+                calCell.innerHTML = `
+                    <span class="text-[10px] font-bold ${isToday ? 'text-ios-blue' : 'text-slate-500 dark:text-slate-400'}">${day}</span>
+                    <span class="text-[10px] px-1 py-0.5 rounded-md border w-full text-center truncate ${badgeStyle}">${val}L</span>
+                `;
+                calendarGrid.appendChild(calCell);
+            }
+
+            // Calculations
+            const totalBill = monthTotalLiters * appSettings.pricePerLiter;
+            const avgDaily = daysInMonth > 0 ? (monthTotalLiters / daysInMonth).toFixed(1) : 0;
+
+            document.getElementById('totalLiters').innerText = monthTotalLiters.toFixed(1);
+            document.getElementById('totalCost').innerText = Math.round(totalBill).toLocaleString();
+            document.getElementById('avgDailyLitres').innerText = `Avg: ${avgDaily} L/day`;
+            document.getElementById('daysLoggedCount').innerText = `${daysLogged} / ${daysInMonth} days active`;
+
+            renderChart();
+        }
+
+        /**
+         * Initialize default entries for month if missing
+         */
+        function ensureMonthDataInitialized(mKey) {
+            if (!storeData[mKey]) {
+                storeData[mKey] = {};
+                const [year, month] = mKey.split('-').map(Number);
+                const daysInMonth = new Date(year, month, 0).getDate();
+                
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dayStr = String(d).padStart(2, '0');
+                    storeData[mKey][`${mKey}-${dayStr}`] = appSettings.defaultDailyQuota;
+                }
+                saveStoreData();
+            }
+        }
+
+        /**
+         * Update Daily Purchase Quantity
+         */
+        function setDailyQuantity(dateKey, qty) {
+            const [y, m] = dateKey.split('-');
+            const mKey = `${y}-${m}`;
+            
+            if (!storeData[mKey]) storeData[mKey] = {};
+            storeData[mKey][dateKey] = parseFloat(qty);
+            
+            saveStoreData();
+            renderView();
+        }
+
+        function resetCurrentMonthToDefault() {
+            if (confirm(`Reset all entries for ${activeMonthKey} to default (${appSettings.defaultDailyQuota}L)?`)) {
+                delete storeData[activeMonthKey];
+                ensureMonthDataInitialized(activeMonthKey);
+                renderView();
+            }
+        }
+
+        /**
+         * Custom Quantity Modal Handlers
+         */
+        function openCustomModal(dateKey, currentVal) {
+            selectedDayForCustom = dateKey;
+            document.getElementById('customModalDate').innerText = `Date: ${dateKey}`;
+            document.getElementById('customQuantityInput').value = currentVal;
+            toggleModal('customEntryModal');
+        }
+
+        function selectPresetModal(qty) {
+            document.getElementById('customQuantityInput').value = qty;
+            saveCustomEntry();
+        }
+
+        function saveCustomEntry(overrideQty = null) {
+            if (!selectedDayForCustom) return;
+            const val = overrideQty !== null ? overrideQty : parseFloat(document.getElementById('customQuantityInput').value);
+            
+            if (isNaN(val) || val < 0) {
+                alert('Please enter a valid volume in liters.');
+                return;
+            }
+
+            setDailyQuantity(selectedDayForCustom, val);
+            toggleModal('customEntryModal');
+        }
+
+        /**
+         * 6-Month Comparison Chart
+         */
+        function renderChart() {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            const pastMonths = getPast6MonthKeys().reverse(); // Chronological order
+
+            const labels = [];
+            const litersData = [];
+            const costData = [];
+
+            pastMonths.forEach(mKey => {
+                const [year, month] = mKey.split('-');
+                const d = new Date(parseInt(year), parseInt(month) - 1, 1);
+                labels.push(d.toLocaleString('default', { month: 'short' }));
+
+                const mData = storeData[mKey] || {};
+                let totalL = 0;
+                Object.values(mData).forEach(v => totalL += v);
+                
+                // If month hasn't been initialized in store, project default
+                if (Object.keys(mData).length === 0) {
+                    const daysInM = new Date(year, month, 0).getDate();
+                    totalL = daysInM * appSettings.defaultDailyQuota;
+                }
+
+                litersData.push(totalL);
+                costData.push(totalL * appSettings.pricePerLiter);
+            });
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Total Liters',
+                            data: litersData,
+                            backgroundColor: '#007AFF',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const l = context.raw;
+                                    const c = Math.round(l * appSettings.pricePerLiter);
+                                    return ` ${l.toFixed(1)} L (${appSettings.currency}${c})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 11 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(150, 150, 150, 0.1)' },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * UI Helpers
+         */
+        function toggleModal(id) {
+            const modal = document.getElementById(id);
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function isDateToday(year, month, day) {
+            const today = new Date();
+            return today.getFullYear() === year && 
+                   (today.getMonth() + 1) === month && 
+                   today.getDate() === day;
+        }
+
+        function confirmResetAllData() {
+            if (confirm("Are you sure you want to clear ALL 6 months of data? This action cannot be undone.")) {
+                localStorage.removeItem(STORAGE_KEY);
+                storeData = {};
+                loadStoreData();
+                initMonthTabs();
+                renderView();
+                toggleModal('settingsModal');
+            }
+        }
+    </script>
+</body>
+</html>
